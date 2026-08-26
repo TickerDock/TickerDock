@@ -1,14 +1,24 @@
-import { Uri, ViewColumn, window } from 'vscode';
+import { Uri, ViewColumn, WebviewPanel, window } from 'vscode';
 import { ConfigRepository } from './configRepository';
 import { SecretRepository } from './secretRepository';
 import { postWebviewMessage, readWebviewEnvelope, renderWebviewUi, webviewUiRoot } from './webviewUi';
 import { validateAiSettings } from './aiSettingsModel';
 
+let aiSettingsPanel: WebviewPanel | undefined;
+
 export async function showAiSettings(extensionUri: Uri, config: ConfigRepository, secrets: SecretRepository): Promise<void> {
+  if (aiSettingsPanel) {
+    aiSettingsPanel.reveal(ViewColumn.One);
+    return;
+  }
   const panel = window.createWebviewPanel('tickerdockAiSettings', 'AI 助手配置', ViewColumn.One, {
     enableScripts: true,
     retainContextWhenHidden: true,
     localResourceRoots: [webviewUiRoot(extensionUri)],
+  });
+  aiSettingsPanel = panel;
+  panel.onDidDispose(() => {
+    if (aiSettingsPanel === panel) aiSettingsPanel = undefined;
   });
   const readState = async () => ({
     ...config.getAiConfig(),

@@ -1,4 +1,4 @@
-import { Uri, ViewColumn, window } from 'vscode';
+import { Uri, ViewColumn, WebviewPanel, window } from 'vscode';
 import { ConfigRepository } from './configRepository';
 import { DEFAULT_PERSONALIZATION, PersonalizationConfig, validatePersonalization } from './personalizationModel';
 import { postWebviewMessage, readWebviewEnvelope, renderWebviewUi, webviewUiRoot } from './webviewUi';
@@ -19,12 +19,18 @@ export interface PersonalizationViewState extends PersonalizationConfig {
   availableStocks: readonly PersonalizationStockOption[];
 }
 
+let personalizationPanel: WebviewPanel | undefined;
+
 export function showPersonalization(
   extensionUri: Uri,
   config: ConfigRepository,
   onApplied: () => void,
   availableStocks: readonly PersonalizationStockOption[]
 ): void {
+  if (personalizationPanel) {
+    personalizationPanel.reveal(ViewColumn.One);
+    return;
+  }
   const availableCodes = new Set(availableStocks.map((stock) => stock.code));
   const defaultStatusBarStocks = availableCodes.has('SH000001')
     ? ['SH000001']
@@ -33,6 +39,10 @@ export function showPersonalization(
     enableScripts: true,
     retainContextWhenHidden: true,
     localResourceRoots: [webviewUiRoot(extensionUri)],
+  });
+  personalizationPanel = panel;
+  panel.onDidDispose(() => {
+    if (personalizationPanel === panel) personalizationPanel = undefined;
   });
   const defaultState = (): PersonalizationViewState => ({
     ...DEFAULT_PERSONALIZATION,
