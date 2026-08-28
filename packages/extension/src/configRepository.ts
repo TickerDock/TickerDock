@@ -1,4 +1,5 @@
 import { ConfigurationTarget, workspace } from 'vscode';
+import { isDeepStrictEqual } from 'node:util';
 import { FundPosition, localDateString, StockPosition, StockReminderRule } from '@tickerdock/domain';
 import { asRecord, parseFundPositions, parseStockPositions } from './positionConfig';
 import { FundSortMode, legacyFundSortMode, legacySortMode, SortMode } from './sortModel';
@@ -524,7 +525,9 @@ export class ConfigRepository {
   }
 
   private async write(key: string, value: unknown): Promise<void> {
-    await workspace.getConfiguration('tickerdock').update(key, value, ConfigurationTarget.Global);
+    const configuration = workspace.getConfiguration('tickerdock');
+    if (isDeepStrictEqual(configuration.get(key), value)) return;
+    await configuration.update(key, value, ConfigurationTarget.Global);
   }
 }
 

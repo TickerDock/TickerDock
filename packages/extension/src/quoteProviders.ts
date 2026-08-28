@@ -224,6 +224,21 @@ export class StockQuoteProvider implements TreeDataProvider<StockTreeNode> {
     return profits;
   }
 
+  setContext(
+    groups: readonly StockWatchGroup[],
+    positions: ReadonlyMap<string, StockPosition>
+  ): PositionProfit[] {
+    this.groups = groups.map((group) => ({ name: group.name, codes: [...group.codes] }));
+    this.positions = positions;
+    const profits = [...this.quotes.values()].flatMap((quote) => {
+      const position = positions.get(quote.code);
+      const profit = position ? calculateStockProfit(quote, position) : undefined;
+      return profit ? [profit] : [];
+    });
+    this.changed.fire();
+    return profits;
+  }
+
   getTreeItem(element: StockTreeNode): TreeItem { return element; }
 
   getChildren(element?: StockTreeNode): StockTreeNode[] {
@@ -311,6 +326,21 @@ export class FundQuoteProvider implements TreeDataProvider<FundTreeNode> {
     this.quotes = new Map(quotes.map((quote) => [quote.code, quote]));
     this.positions = positions;
     const profits = quotes.flatMap((quote) => {
+      const position = positions.get(quote.code);
+      const profit = position ? calculateFundProfit(quote, position) : undefined;
+      return profit ? [profit] : [];
+    });
+    this.changed.fire();
+    return profits;
+  }
+
+  setContext(
+    groups: readonly FundWatchGroup[],
+    positions: ReadonlyMap<string, FundPosition>
+  ): PositionProfit[] {
+    this.groups = groups.map((group) => ({ name: group.name, codes: [...group.codes] }));
+    this.positions = positions;
+    const profits = [...this.quotes.values()].flatMap((quote) => {
       const position = positions.get(quote.code);
       const profit = position ? calculateFundProfit(quote, position) : undefined;
       return profit ? [profit] : [];

@@ -25,6 +25,7 @@ import {
   StockQuoteTreeItem,
 } from './quoteProviders';
 import { RefreshController, RefreshReason } from './refreshController';
+import { RefreshBatcher } from './refreshBatcher';
 import { ReminderService } from './reminderService';
 import { showFundHistory, showSectorHistory, showStockHistory, showStockKline } from './historyView';
 import { CryptoProvider, CryptoTreeItem, ForexProvider } from './marketProviders';
@@ -315,9 +316,45 @@ export async function activate(context: ExtensionContext): Promise<void> {
       console.error('[tickerdock] Flash news refresh failed', error);
     }
   });
+  let watchedStockCodes = new Set(config.getStocks(DEFAULT_STOCKS));
+  let watchedFundCodes = new Set(config.getFundGroups(DEFAULT_FUNDS).flatMap(({ codes }) => codes));
+  const configurationRefresh = new RefreshBatcher({
+    configuration: async () => {
+      const appearance = config.getPersonalization();
+      stockProvider.setSortMode(config.getStockSortMode());
+      stockProvider.setHeldHighlightEnabled(config.getHeldStockHighlightEnabled());
+      stockProvider.setPersonalization(appearance);
+      fundProvider.setSortMode(config.getFundSortMode());
+      fundProvider.setPersonalization(appearance);
+      cryptoProvider.setSortMode(config.getBinanceSortMode());
+      updateStatusBarOptions(config, portfolioBar, marketStatusBar);
+      syncRefreshScheduling();
+    },
+    stock: async () => {
+      const groups = config.getStockGroups(DEFAULT_STOCKS);
+      const codes = [...new Set(groups.flatMap(({ codes: values }) => values))];
+      const hasAddedCode = codes.some((code) => !watchedStockCodes.has(code));
+      watchedStockCodes = new Set(codes);
+      portfolioBar.updateStocks(stockProvider.setContext(groups, config.getStockPositions()));
+      void updateLeekCenterWatchlist(getLeekCenterWatchlist);
+      if (hasAddedCode) await stockRefresh.refreshNow();
+    },
+    fund: async () => {
+      const groups = config.getFundGroups(DEFAULT_FUNDS);
+      const codes = [...new Set(groups.flatMap(({ codes: values }) => values))];
+      const hasAddedCode = codes.some((code) => !watchedFundCodes.has(code));
+      watchedFundCodes = new Set(codes);
+      portfolioBar.updateFunds(fundProvider.setContext(groups, config.getFundPositions()));
+      void updateLeekCenterWatchlist(getLeekCenterWatchlist);
+      if (hasAddedCode) await fundRefresh.refreshNow();
+    },
+    marketStatus: () => marketStatusRefresh.refreshNow(),
+    portfolioStatus: () => portfolioStatusRefresh.refreshNow(),
+    news: () => newsRefresh.refreshNow(),
+  }, 100);
   context.subscriptions.push(
     stockRefresh, fundRefresh, marketStatusRefresh, portfolioStatusRefresh,
-    cryptoRefresh, forexRefresh, newsRefresh
+    cryptoRefresh, forexRefresh, newsRefresh, configurationRefresh
   );
   context.subscriptions.push(newsOutput.onDidChangeOpen((open) => {
     if (open) newsRefresh.start();
@@ -487,22 +524,20 @@ export async function activate(context: ExtensionContext): Promise<void> {
       fundRefresh.updateInterval(interval);
     }
     if (event.affectsConfiguration('tickerdock') || event.affectsConfiguration('leek-fund')) {
-      stockProvider.setSortMode(config.getStockSortMode());
-      stockProvider.setHeldHighlightEnabled(config.getHeldStockHighlightEnabled());
-      stockProvider.setPersonalization(config.getPersonalization());
-      fundProvider.setSortMode(config.getFundSortMode());
-      fundProvider.setPersonalization(config.getPersonalization());
-      cryptoProvider.setSortMode(config.getBinanceSortMode());
-      updateStatusBarOptions(config, portfolioBar, marketStatusBar);
-      if (affectsAnyConfiguration(event, ['stocks', 'stockGroups', 'stockLists', 'stockPrice'])) void stockRefresh.refreshNow();
-      if (affectsAnyConfiguration(event, ['funds', 'fundGroups', 'fundAmount'])) void fundRefresh.refreshNow();
-      if (affectsAnyConfiguration(event, ['stocks', 'stockGroups', 'stockLists', 'statusBarStocks', 'showMarketStatusBar'])) {
-        void marketStatusRefresh.refreshNow();
+      configurationRefresh.invalidate('configuration');
+      if (affectsAnyConfiguration(event, ['stocks', 'stockGroups', 'stockLists'])) configurationRefresh.invalidate('stock');
+      if (affectsAnyConfiguration(event, ['funds', 'fundGroups'])) configurationRefresh.invalidate('fund');
+      if (affectsAnyConfiguration(event, ['stockPrice'])) {
+        portfolioBar.updateStocks(stockProvider.setContext(config.getStockGroups(DEFAULT_STOCKS), config.getStockPositions()));
       }
+      if (affectsAnyConfiguration(event, ['fundAmount'])) {
+        portfolioBar.updateFunds(fundProvider.setContext(config.getFundGroups(DEFAULT_FUNDS), config.getFundPositions()));
+      }
+      if (affectsAnyConfiguration(event, ['statusBarStocks'])) configurationRefresh.invalidate('marketStatus');
       if (affectsAnyConfiguration(event, [
         'stockPrice', 'fundAmount', 'showStockPortfolioStatusBar', 'showFundPortfolioStatusBar',
       ])) {
-        void portfolioStatusRefresh.refreshNow();
+        configurationRefresh.invalidate('portfolioStatus');
       }
     }
     if (event.affectsConfiguration('tickerdock.binanceInterval')) {
@@ -515,10 +550,10 @@ export async function activate(context: ExtensionContext): Promise<void> {
       newsRefresh.updateInterval(config.getNewsInterval());
     }
     if (event.affectsConfiguration('tickerdock.importantNewsOnly')) {
-      if (newsOutput.isOpen) void newsRefresh.refreshNow();
+      if (newsOutput.isOpen) configurationRefresh.invalidate('news');
     }
     if (event.affectsConfiguration('tickerdock.newsSources')) {
-      if (newsOutput.isOpen) void newsRefresh.refreshNow();
+      if (newsOutput.isOpen) configurationRefresh.invalidate('news');
     }
     if (event.affectsConfiguration('tickerdock.flashNewsOutputEnabled')) {
       newsOutput.setEnabled(config.getFlashNewsOutputEnabled());
@@ -527,7 +562,6 @@ export async function activate(context: ExtensionContext): Promise<void> {
       newsOutput.setNotificationsEnabled(config.getFlashNewsNotificationsEnabled());
     }
     if (event.affectsConfiguration('tickerdock.sectors')) sectorProvider.setSectors(config.getSectors());
-    syncRefreshScheduling();
   }));
 
   updateStatusBarOptions(config, portfolioBar, marketStatusBar);
@@ -859,7 +893,6 @@ function registerCommands(
       if (!name?.trim()) return;
       const groups = config.getStockGroups(DEFAULT_STOCKS);
       await config.setStockGroups([...groups, { name: name.trim(), codes: [] }]);
-      await stockRefresh.refreshNow();
     }),
     commands.registerCommand('tickerdock.renameStockGroup', async (item: StockGroupTreeItem) => {
       const name = await window.showInputBox({ prompt: 'Stock group name', value: item.groupName });
@@ -868,7 +901,6 @@ function registerCommands(
       if (!groups[item.groupIndex]) return;
       groups[item.groupIndex] = { ...groups[item.groupIndex], name: name.trim() } as StockWatchGroup;
       await config.setStockGroups(groups);
-      await stockRefresh.refreshNow();
     }),
     commands.registerCommand('tickerdock.removeStockGroup', async (item: StockGroupTreeItem) => {
       const groups = config.getStockGroups(DEFAULT_STOCKS);
@@ -881,7 +913,6 @@ function registerCommands(
       );
       if (answer !== 'Remove') return;
       await config.setStockGroups(groups.filter((_, index) => index !== item.groupIndex));
-      await stockRefresh.refreshNow();
     }),
     commands.registerCommand('tickerdock.addStock', async (item?: StockGroupTreeItem) => {
       const groups = config.getStockGroups(DEFAULT_STOCKS);
@@ -898,7 +929,6 @@ function registerCommands(
       const code = fromStockApiCode(selected.code);
       groups[groupIndex] = { ...group, codes: [...new Set([...group.codes, code])] };
       await config.setStockGroups(groups);
-      await stockRefresh.refreshNow();
     }),
     commands.registerCommand('tickerdock.deleteStock', async (item: StockQuoteTreeItem) => {
       const groups = config.getStockGroups(DEFAULT_STOCKS);
@@ -906,26 +936,21 @@ function registerCommands(
       if (!group) return;
       groups[item.groupIndex] = { ...group, codes: group.codes.filter((code) => code !== item.code) };
       await config.setStockGroups(groups);
-      await stockRefresh.refreshNow();
     }),
     commands.registerCommand('tickerdock.stockTop', async (item: StockQuoteTreeItem) => {
       await moveStock(config, item, 'top');
-      await stockRefresh.refreshNow();
     }),
     commands.registerCommand('tickerdock.stockUp', async (item: StockQuoteTreeItem) => {
       await moveStock(config, item, 'up');
-      await stockRefresh.refreshNow();
     }),
     commands.registerCommand('tickerdock.stockDown', async (item: StockQuoteTreeItem) => {
       await moveStock(config, item, 'down');
-      await stockRefresh.refreshNow();
     }),
     commands.registerCommand('tickerdock.setStockPosition', async (item: StockQuoteTreeItem) => {
       const current = config.getStockPositions().get(item.code);
       const position = await promptStockPosition(item.code, current);
       if (!position) return;
       await config.setStockPosition(position);
-      await stockRefresh.refreshNow();
     }),
     commands.registerCommand('tickerdock.addStockReminder', async (item: StockQuoteTreeItem) => {
       const selected = await window.showQuickPick<QuickPickItem & {
@@ -961,7 +986,6 @@ function registerCommands(
       if (!name) return;
       const groups = config.getFundGroups(DEFAULT_FUNDS);
       await config.setFundGroups([...groups, { name, codes: [] }]);
-      await fundRefresh.refreshNow();
     }),
     commands.registerCommand('tickerdock.renameFundGroup', async (item: FundGroupTreeItem) => {
       const name = await window.showInputBox({ prompt: 'Fund group name', value: item.groupName });
@@ -970,7 +994,6 @@ function registerCommands(
       if (!groups[item.groupIndex]) return;
       groups[item.groupIndex] = { ...groups[item.groupIndex], name } as FundWatchGroup;
       await config.setFundGroups(groups);
-      await fundRefresh.refreshNow();
     }),
     commands.registerCommand('tickerdock.removeFundGroup', async (item: FundGroupTreeItem) => {
       const groups = config.getFundGroups(DEFAULT_FUNDS);
@@ -983,7 +1006,6 @@ function registerCommands(
       );
       if (answer !== 'Remove') return;
       await config.setFundGroups(groups.filter((_, index) => index !== item.groupIndex));
-      await fundRefresh.refreshNow();
     }),
     commands.registerCommand('tickerdock.addFund', async (item?: FundGroupTreeItem) => {
       const groups = config.getFundGroups(DEFAULT_FUNDS);
@@ -1000,7 +1022,6 @@ function registerCommands(
         codes: [...new Set([...groups[groupIndex].codes, selected.code])],
       };
       await config.setFundGroups(groups);
-      await fundRefresh.refreshNow();
     }),
     commands.registerCommand('tickerdock.deleteFund', async (item: FundQuoteTreeItem) => {
       const groups = config.getFundGroups(DEFAULT_FUNDS);
@@ -1008,26 +1029,21 @@ function registerCommands(
       if (!group) return;
       groups[item.groupIndex] = { ...group, codes: group.codes.filter((code) => code !== item.code) };
       await config.setFundGroups(groups);
-      await fundRefresh.refreshNow();
     }),
     commands.registerCommand('tickerdock.fundTop', async (item: FundQuoteTreeItem) => {
       await moveFund(config, item, 'top');
-      await fundRefresh.refreshNow();
     }),
     commands.registerCommand('tickerdock.fundUp', async (item: FundQuoteTreeItem) => {
       await moveFund(config, item, 'up');
-      await fundRefresh.refreshNow();
     }),
     commands.registerCommand('tickerdock.fundDown', async (item: FundQuoteTreeItem) => {
       await moveFund(config, item, 'down');
-      await fundRefresh.refreshNow();
     }),
     commands.registerCommand('tickerdock.setFundPosition', async (item: FundQuoteTreeItem) => {
       const current = config.getFundPositions().get(item.code);
       const position = await promptFundPosition(item.code, current);
       if (!position) return;
       await config.setFundPosition(position);
-      await fundRefresh.refreshNow();
     })
   );
 }
