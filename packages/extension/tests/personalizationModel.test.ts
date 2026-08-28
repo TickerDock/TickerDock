@@ -28,6 +28,8 @@ describe('personalization model', () => {
     })).toThrow('Colors');
     expect(normalizePersonalization({ stockLabelTemplate: 'bad\nvalue' }).stockLabelTemplate)
       .toBe(DEFAULT_PERSONALIZATION.stockLabelTemplate);
+    expect(normalizePersonalization({ statusBarClickAction: 'switch' }).statusBarClickAction).toBe('switch');
+    expect(normalizePersonalization({ statusBarClickAction: 'invalid' as never }).statusBarClickAction).toBe('details');
   });
 
   it('selects change icons without allowing arbitrary icon identifiers', () => {

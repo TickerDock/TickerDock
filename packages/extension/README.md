@@ -63,7 +63,7 @@ TickerDock 是一款面向中文用户的 VS Code 行情侧边栏扩展。无需
 - 自选股票行情；
 - 涨跌图标和自定义颜色。
 
-点击状态栏股票可直接打开走势图。状态栏行情最多支持 8 只股票，以限制后台请求量和界面占用。
+状态栏股票的点击行为可在“个性化设置”中选择“查看股票详情”、“查看股票走势”或“切换状态栏股票”。状态栏行情最多支持 8 只股票，以限制后台请求量和界面占用。
 
 ## 快讯控制台
 
@@ -107,6 +107,7 @@ TickerDock 是一款面向中文用户的 VS Code 行情侧边栏扩展。无需
 | `tickerdock.newsSources` | 启用的快讯来源 | `jin10`、`xuangubao` |
 | `tickerdock.remindersEnabled` | 启用股票提醒 | `true` |
 | `tickerdock.showMarketStatusBar` | 显示自选行情状态栏 | `true` |
+| `tickerdock.statusBarClickAction` | 状态栏点击时查看详情、走势或切换股票 | `details` |
 | `tickerdock.showStockPortfolioStatusBar` | 显示股票收益状态栏 | `true` |
 | `tickerdock.showFundPortfolioStatusBar` | 显示基金收益状态栏 | `true` |
 

@@ -53,7 +53,7 @@
 - General AI research and stock K-line analysis with script-disabled result Webviews.
 - Versioned settings export and validated legacy/new settings import with automatic backup and rollback.
 - Secret fields explicitly excluded from all settings transfer paths.
-- Theme-aware market status bar with up to four selected stock quotes and direct K-line navigation.
+- Theme-aware market status bar with up to eight selected stock quotes and configurable details/history/picker click behavior.
 - Independent portfolio, market-quote, and direction-icon status-bar controls with legacy visibility fallback.
 - Fixed EastMoney standard/chip-distribution stock pages routed through the
   constrained local service, with host-constructed destinations and legacy mode compatibility.

@@ -1,5 +1,6 @@
 export type SidebarDisplayMode = 'standard' | 'template';
 export type ChangeIconStyle = 'arrow' | 'arrow1' | 'food1' | 'food2' | 'food3' | 'iconfood' | 'none';
+export type StatusBarClickAction = 'details' | 'history' | 'switch';
 
 export interface PersonalizationConfig {
   sidebarDisplayMode: SidebarDisplayMode;
@@ -9,6 +10,7 @@ export interface PersonalizationConfig {
   stockPortfolioTemplate: string;
   fundPortfolioTemplate: string;
   changeIconStyle: ChangeIconStyle;
+  statusBarClickAction: StatusBarClickAction;
   useCustomStatusBarColors: boolean;
   riseColor: string;
   fallColor: string;
@@ -22,6 +24,7 @@ export const DEFAULT_PERSONALIZATION: PersonalizationConfig = {
   stockPortfolioTemplate: '${icon}${name} ${currency} ${totalProfit} | 今日 ${todayProfit}${warning}',
   fundPortfolioTemplate: '${icon}${name} ${currency} ${totalProfit} | 今日 ${todayProfit}${warning}',
   changeIconStyle: 'arrow',
+  statusBarClickAction: 'details',
   useCustomStatusBarColors: false,
   riseColor: '#e05252',
   fallColor: '#3fa66b',
@@ -44,6 +47,9 @@ export function normalizePersonalization(value: Partial<PersonalizationConfig>):
     stockPortfolioTemplate: validTemplate(value.stockPortfolioTemplate) ?? DEFAULT_PERSONALIZATION.stockPortfolioTemplate,
     fundPortfolioTemplate: validTemplate(value.fundPortfolioTemplate) ?? DEFAULT_PERSONALIZATION.fundPortfolioTemplate,
     changeIconStyle: isChangeIconStyle(value.changeIconStyle) ? value.changeIconStyle : 'arrow',
+    statusBarClickAction: value.statusBarClickAction === 'history' || value.statusBarClickAction === 'switch'
+      ? value.statusBarClickAction
+      : 'details',
     useCustomStatusBarColors: value.useCustomStatusBarColors === true,
     riseColor: validColor(value.riseColor) ?? DEFAULT_PERSONALIZATION.riseColor,
     fallColor: validColor(value.fallColor) ?? DEFAULT_PERSONALIZATION.fallColor,
@@ -64,6 +70,11 @@ export function validatePersonalization(value: unknown): PersonalizationConfig {
   }
   if (!isChangeIconStyle(value.changeIconStyle)) {
     throw new Error('Invalid changeIconStyle.');
+  }
+  if (value.statusBarClickAction !== 'details'
+    && value.statusBarClickAction !== 'history'
+    && value.statusBarClickAction !== 'switch') {
+    throw new Error('Invalid statusBarClickAction.');
   }
   if (typeof value.useCustomStatusBarColors !== 'boolean') throw new Error('Invalid color toggle.');
   if (!validColor(value.riseColor) || !validColor(value.fallColor)) throw new Error('Colors must use #RRGGBB.');

@@ -14,6 +14,7 @@ export type PersonalizationState = {
   stockPortfolioTemplate: string;
   fundPortfolioTemplate: string;
   changeIconStyle: ChangeIconStyle;
+  statusBarClickAction: 'details' | 'history' | 'switch';
   useCustomStatusBarColors: boolean;
   riseColor: string;
   fallColor: string;

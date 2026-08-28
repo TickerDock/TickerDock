@@ -248,6 +248,7 @@ export class ConfigRepository {
       changeIconStyle: hasExplicitValue(current.inspect<string>('changeIconStyle'))
         ? current.get<string>('changeIconStyle') as PersonalizationConfig['changeIconStyle']
         : legacyIcon as PersonalizationConfig['changeIconStyle'],
+      statusBarClickAction: current.get('statusBarClickAction', DEFAULT_PERSONALIZATION.statusBarClickAction),
       useCustomStatusBarColors: hasExplicitValue(current.inspect<boolean>('useCustomStatusBarColors'))
         ? current.get('useCustomStatusBarColors')
         : hasExplicitValue(legacy.inspect<string>('riseColor')) || hasExplicitValue(legacy.inspect<string>('fallColor')),
@@ -271,6 +272,7 @@ export class ConfigRepository {
       'stockPortfolioTemplate',
       'fundPortfolioTemplate',
       'changeIconStyle',
+      'statusBarClickAction',
       'useCustomStatusBarColors',
       'riseColor',
       'fallColor',
@@ -532,7 +534,7 @@ const MIGRATABLE_BETA_KEYS = [
   'marketHoursEnabled', 'stockChartMode', 'heldStockHighlightEnabled',
   'sidebarDisplayMode', 'stockLabelTemplate', 'fundLabelTemplate',
   'statusBarLabelTemplate', 'stockPortfolioTemplate', 'fundPortfolioTemplate',
-  'changeIconStyle', 'useCustomStatusBarColors', 'riseColor', 'fallColor',
+  'changeIconStyle', 'statusBarClickAction', 'useCustomStatusBarColors', 'riseColor', 'fallColor',
   'stockSortMode', 'fundSortMode', 'stockPrice', 'fundAmount', 'showPortfolio',
   'showStockPortfolioStatusBar', 'showFundPortfolioStatusBar', 'statusBarStocks',
   'showMarketStatusBar', 'showStatusBarIcons', 'stocksRemind', 'remindersEnabled',

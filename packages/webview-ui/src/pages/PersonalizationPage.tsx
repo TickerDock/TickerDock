@@ -48,6 +48,7 @@ export function PersonalizationPage({ initial, defaults }: { initial: Personaliz
         <ToggleRow label="行情状态栏" checked={state.showMarketStatusBar} onChange={(value) => set('showMarketStatusBar', value)} />
         <ToggleRow label="股票持仓状态栏" checked={state.showStockPortfolioStatusBar} onChange={(value) => set('showStockPortfolioStatusBar', value)} />
         <ToggleRow label="基金持仓状态栏" checked={state.showFundPortfolioStatusBar} onChange={(value) => set('showFundPortfolioStatusBar', value)} />
+        <SelectRow label="点击行为" value={state.statusBarClickAction} options={[{ value: 'details', label: '查看股票详情' }, { value: 'history', label: '查看股票走势' }, { value: 'switch', label: '切换状态栏股票' }]} onChange={(value) => set('statusBarClickAction', value as PersonalizationState['statusBarClickAction'])} />
         <SelectRow label="行情刷新频率" value={String(state.marketStatusBarInterval)} options={refreshIntervalOptions} onChange={(value) => set('marketStatusBarInterval', Number(value))} />
         <SelectRow label="持仓刷新频率" value={String(state.portfolioStatusBarInterval)} options={refreshIntervalOptions} onChange={(value) => set('portfolioStatusBarInterval', Number(value))} />
         <div className="setting-row"><span>状态栏股票</span><button className="secondary" type="button" onClick={() => setShowStocks(true)}>{state.statusBarStocks.length} / 8　配置</button></div>

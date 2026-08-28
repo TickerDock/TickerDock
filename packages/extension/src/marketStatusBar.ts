@@ -1,6 +1,6 @@
 import { Disposable, StatusBarAlignment, StatusBarItem, window } from 'vscode';
 import { StockQuote } from '@tickerdock/domain';
-import { normalizeStatusBarCodes } from './statusBarModel';
+import { marketStatusBarCommand, normalizeStatusBarCodes } from './statusBarModel';
 import {
   changeIcon,
   DEFAULT_PERSONALIZATION,
@@ -83,11 +83,7 @@ export class MarketStatusBar implements Disposable {
       ? quote.changeRatio >= 0 ? appearance.riseColor : appearance.fallColor
       : undefined;
     item.tooltip = formatStockQuoteTooltip(quote);
-    item.command = {
-      title: '查看股票K线',
-      command: 'tickerdock.viewStockHistoryByCode',
-      arguments: [quote.code, quote.name],
-    };
+    item.command = marketStatusBarCommand(appearance.statusBarClickAction, quote.code, quote.name);
     item.show();
   }
 }

@@ -25,6 +25,7 @@ export const TRANSFERABLE_SETTING_KEYS = [
   'stockPortfolioTemplate',
   'fundPortfolioTemplate',
   'changeIconStyle',
+  'statusBarClickAction',
   'useCustomStatusBarColors',
   'riseColor',
   'fallColor',
@@ -328,6 +329,8 @@ function isValidSetting(key: TransferableSettingKey, value: unknown): boolean {
     case 'changeIconStyle':
       return value === 'arrow' || value === 'arrow1' || value === 'food1' || value === 'food2'
         || value === 'food3' || value === 'iconfood' || value === 'none';
+    case 'statusBarClickAction':
+      return value === 'details' || value === 'history' || value === 'switch';
     case 'stockLabelTemplate':
     case 'fundLabelTemplate':
     case 'statusBarLabelTemplate':

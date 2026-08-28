@@ -842,6 +842,21 @@
           "maxLength": 240,
           "description": "行情状态栏模板"
         },
+        "tickerdock.statusBarClickAction": {
+          "type": "string",
+          "enum": [
+            "details",
+            "history",
+            "switch"
+          ],
+          "enumDescriptions": [
+            "打开当前股票详情",
+            "打开当前股票走势图",
+            "打开状态栏股票选择器"
+          ],
+          "default": "details",
+          "description": "点击行情状态栏股票时执行的操作"
+        },
         "tickerdock.stockPortfolioTemplate": {
           "type": "string",
           "default": "${icon}${name} ${currency} ${totalProfit} | 今日 ${todayProfit}${warning}",

@@ -134,10 +134,11 @@ describe('webview UI', () => {
     const state = personalizationState();
     render(<App bootstrap={{ page: 'personalization', state, defaults: state }} />);
     await userEvent.selectOptions(screen.getByLabelText('显示模式'), 'template');
+    await userEvent.selectOptions(screen.getByLabelText('点击行为'), 'switch');
     await userEvent.selectOptions(screen.getByLabelText('行情刷新频率'), '5000');
     await userEvent.click(screen.getByRole('button', { name: /^保存$/ }));
     expect(vi.mocked(postMessage)).toHaveBeenCalledWith('savePersonalization', {
-      value: { ...state, sidebarDisplayMode: 'template', marketStatusBarInterval: 5000 },
+      value: { ...state, sidebarDisplayMode: 'template', statusBarClickAction: 'switch', marketStatusBarInterval: 5000 },
     });
   });
 
@@ -212,7 +213,7 @@ describe('webview UI', () => {
 
 function personalizationState(): PersonalizationState {
   return {
-    sidebarDisplayMode: 'standard', changeIconStyle: 'arrow',
+    sidebarDisplayMode: 'standard', changeIconStyle: 'arrow', statusBarClickAction: 'details',
     stockLabelTemplate: '${name}', fundLabelTemplate: '${name}', statusBarLabelTemplate: '${name}',
     stockPortfolioTemplate: '${totalProfit}', fundPortfolioTemplate: '${totalProfit}',
     useCustomStatusBarColors: false, riseColor: '#e05252', fallColor: '#3fa66b',

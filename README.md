@@ -12,7 +12,7 @@ TickerDock 是面向中文用户的 VS Code 行情侧边栏，支持股票、基
 - 中国银行外汇牌价，以及港币、美元持仓的人民币汇总。
 - 股票和基金自选分组、排序、置顶及批量持仓管理。
 - 股票、基金持仓市值、累计收益和当日收益状态栏。
-- 最多 8 个自选股票行情状态栏，点击可打开走势页面。
+- 最多 8 个自选股票行情状态栏，点击可打开股票详情、查看走势或切换状态栏股票。
 - 股票价格和涨跌幅阈值提醒。
 - 股票 K 线、基金走势、基金对比和基金趋势总览。
 - 牛熊风向标，包括市场涨跌分布、热门主题和资金流向。
@@ -134,6 +134,7 @@ TickerDock 会随 VS Code 启动，以便及时创建底部状态栏，但后台
 | `tickerdock.newsSources` | 启用的快讯来源 | `jin10`、`xuangubao` |
 | `tickerdock.remindersEnabled` | 启用股票提醒 | `true` |
 | `tickerdock.showMarketStatusBar` | 显示行情状态栏 | `true` |
+| `tickerdock.statusBarClickAction` | 状态栏点击时查看详情、走势或切换股票 | `details` |
 | `tickerdock.showStockPortfolioStatusBar` | 显示股票收益状态栏 | `true` |
 | `tickerdock.showFundPortfolioStatusBar` | 显示基金收益状态栏 | `true` |
 

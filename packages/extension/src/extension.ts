@@ -37,7 +37,7 @@ import { showSectorManager } from './sectorManager';
 import { analyzeStock, askAi, configureAi, configureAiHistoryRange, deleteAiKey } from './aiFeature';
 import { registerSettingsCommands } from './settingsCommands';
 import { MarketStatusBar } from './marketStatusBar';
-import { normalizeStatusBarCodes } from './statusBarModel';
+import { normalizeStatusBarCodes, replaceStatusBarCode, statusBarReplacementOptions } from './statusBarModel';
 import { isMarketOpen, marketForStockCode } from './marketSchedule';
 import { showFundComparison } from './fundComparisonView';
 import { showFundOverview } from './fundOverviewView';
@@ -375,7 +375,7 @@ export async function activate(context: ExtensionContext): Promise<void> {
   );
   registerMarketCommands(context, config, binanceGateway, cryptoProvider, cryptoRefresh, forexRefresh);
   registerSettingsCommands(context);
-  registerStatusBarCommands(context, config, portfolioBar, marketStatusBar);
+  registerStatusBarCommands(context, config, portfolioBar, marketStatusBar, stockProvider);
   await registerLegacyCommandAliases(context);
   newsOutput.setEnabled(config.getFlashNewsOutputEnabled());
   newsOutput.setNotificationsEnabled(config.getFlashNewsNotificationsEnabled());
@@ -581,7 +581,8 @@ function registerStatusBarCommands(
   context: ExtensionContext,
   config: ConfigRepository,
   portfolioBar: PortfolioStatusBar,
-  marketStatusBar: MarketStatusBar
+  marketStatusBar: MarketStatusBar,
+  stockProvider: StockQuoteProvider
 ): void {
   const update = () => updateStatusBarOptions(config, portfolioBar, marketStatusBar);
   context.subscriptions.push(
@@ -653,6 +654,21 @@ function registerStatusBarCommands(
         return;
       }
       await config.setStatusBarStocks(normalizeStatusBarCodes(selected.map(({ label }) => label), watched));
+      update();
+    }),
+    commands.registerCommand('tickerdock.switchStatusBarStock', async (currentCode: string, currentName?: string) => {
+      const watched = config.getStocks(DEFAULT_STOCKS);
+      const current = config.getStatusBarStocks(['SH000001']);
+      if (!current.includes(currentCode)) return;
+      const selected = await window.showQuickPick(
+        statusBarReplacementOptions(watchedStockOptions(config, stockProvider), current, currentCode),
+        {
+          placeHolder: `替换 ${currentName || currentCode}，仅更新当前位置`,
+          matchOnDescription: true,
+        }
+      );
+      if (!selected || selected.code === currentCode) return;
+      await config.setStatusBarStocks(replaceStatusBarCode(current, currentCode, selected.code, watched));
       update();
     })
   );
