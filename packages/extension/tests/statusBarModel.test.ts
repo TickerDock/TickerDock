@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import {
   marketStatusBarCommand,
   normalizeStatusBarCodes,
+  removeStatusBarCode,
   replaceStatusBarCode,
   statusBarReplacementOptions,
 } from '../src/statusBarModel';
@@ -39,6 +40,13 @@ describe('status bar model', () => {
       'sz000001',
       ['sh000001', 'sh600000', 'sz000001', 'hk00700']
     )).toEqual(['sh000001', 'sz000001', 'hk00700']);
+  });
+
+  it('removes only the clicked stock from the status bar', () => {
+    expect(removeStatusBarCode(
+      ['sh000001', 'sh600000', 'hk00700'],
+      'sh600000'
+    )).toEqual(['sh000001', 'hk00700']);
   });
 
   it('shows stock names and excludes stocks occupying other positions', () => {

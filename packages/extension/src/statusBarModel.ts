@@ -38,6 +38,10 @@ export function replaceStatusBarCode(
   return normalizeStatusBarCodes(updated, watched);
 }
 
+export function removeStatusBarCode(codes: readonly string[], currentCode: string): string[] {
+  return codes.filter((code) => code !== currentCode);
+}
+
 export function statusBarReplacementOptions(
   stocks: readonly { code: string; name: string }[],
   currentCodes: readonly string[],

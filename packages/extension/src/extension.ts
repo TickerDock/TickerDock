@@ -1,4 +1,4 @@
-import { commands, ExtensionContext, QuickPickItem, Uri, window, workspace } from 'vscode';
+import { commands, ExtensionContext, QuickPickItem, QuickPickItemKind, Uri, window, workspace } from 'vscode';
 import {
   BinanceGateway,
   BocForexGateway,
@@ -37,7 +37,7 @@ import { showSectorManager } from './sectorManager';
 import { analyzeStock, askAi, configureAi, configureAiHistoryRange, deleteAiKey } from './aiFeature';
 import { registerSettingsCommands } from './settingsCommands';
 import { MarketStatusBar } from './marketStatusBar';
-import { normalizeStatusBarCodes, replaceStatusBarCode, statusBarReplacementOptions } from './statusBarModel';
+import { normalizeStatusBarCodes, removeStatusBarCode, replaceStatusBarCode, statusBarReplacementOptions } from './statusBarModel';
 import { isMarketOpen, marketForStockCode } from './marketSchedule';
 import { showFundComparison } from './fundComparisonView';
 import { showFundOverview } from './fundOverviewView';
@@ -635,7 +635,7 @@ function registerStatusBarCommands(
       update();
     }),
     commands.registerCommand('tickerdock.removeStockFromStatusBar', async (item: StockQuoteTreeItem) => {
-      await config.setStatusBarStocks(config.getStatusBarStocks(['SH000001']).filter((code) => code !== item.code));
+      await config.setStatusBarStocks(removeStatusBarCode(config.getStatusBarStocks(['SH000001']), item.code));
       update();
     }),
     commands.registerCommand('tickerdock.configureStatusBarStocks', async () => {
@@ -660,14 +660,29 @@ function registerStatusBarCommands(
       const watched = config.getStocks(DEFAULT_STOCKS);
       const current = config.getStatusBarStocks(['SH000001']);
       if (!current.includes(currentCode)) return;
-      const selected = await window.showQuickPick(
-        statusBarReplacementOptions(watchedStockOptions(config, stockProvider), current, currentCode),
+      const selected = await window.showQuickPick<QuickPickItem & { code?: string; remove?: boolean }>(
+        [
+          {
+            label: '$(trash) 从状态栏移除',
+            description: currentName || currentCode,
+            alwaysShow: true,
+            remove: true,
+          },
+          { label: '选择替换股票', kind: QuickPickItemKind.Separator },
+          ...statusBarReplacementOptions(watchedStockOptions(config, stockProvider), current, currentCode),
+        ],
         {
-          placeHolder: `替换 ${currentName || currentCode}，仅更新当前位置`,
+          placeHolder: `替换或移除 ${currentName || currentCode}，仅更新当前位置`,
           matchOnDescription: true,
         }
       );
-      if (!selected || selected.code === currentCode) return;
+      if (!selected) return;
+      if (selected.remove) {
+        await config.setStatusBarStocks(removeStatusBarCode(current, currentCode));
+        update();
+        return;
+      }
+      if (!selected.code || selected.code === currentCode) return;
       await config.setStatusBarStocks(replaceStatusBarCode(current, currentCode, selected.code, watched));
       update();
     })
