@@ -281,6 +281,10 @@ export class ConfigRepository {
     await Promise.all(keys.map((key) => this.write(key, value[key])));
   }
 
+  async setStatusBarClickAction(action: PersonalizationConfig['statusBarClickAction']): Promise<void> {
+    await this.write('statusBarClickAction', action);
+  }
+
   getStockSortMode(): SortMode { return this.getSortMode('stockSortMode', 'stockSort'); }
   getFundSortMode(): FundSortMode {
     const current = workspace.getConfiguration('tickerdock');

@@ -56,6 +56,8 @@ import { researchKeywordForStockCode } from './stockAnalysisModel';
 import { showPersonalization } from './personalizationView';
 import { showBinanceIframe } from './binanceIframeView';
 import { getEastMoneyProxy, stopEastMoneyProxy } from './eastMoneyProxy';
+import { nextStatusBarClickAction } from './personalizationModel';
+import type { StatusBarClickAction } from './personalizationModel';
 import { pickSearchResult } from './searchQuickPick';
 
 const DEFAULT_STOCKS = ['SH000001', 'SH000300', 'HK00700', 'USIXIC'];
@@ -620,6 +622,13 @@ function registerStatusBarCommands(
 ): void {
   const update = () => updateStatusBarOptions(config, portfolioBar, marketStatusBar);
   context.subscriptions.push(
+    commands.registerCommand('tickerdock.cycleStatusBarClickAction', async () => {
+      const personalization = config.getPersonalization();
+      const action = nextStatusBarClickAction(personalization.statusBarClickAction);
+      await config.setStatusBarClickAction(action);
+      update();
+      window.setStatusBarMessage(`状态栏点击行为：${statusBarClickActionLabel(action)}`, 2000);
+    }),
     commands.registerCommand('tickerdock.viewStockHistoryByCode', (code: string, name?: string) => showStockHistory(
       context.extensionUri, code, name || code, config.getStockChartMode(), (mode) => config.setStockChartMode(mode)
     )),
@@ -721,6 +730,10 @@ function registerStatusBarCommands(
       update();
     })
   );
+}
+
+function statusBarClickActionLabel(action: StatusBarClickAction): string {
+  return action === 'history' ? '查看走势' : '切换股票';
 }
 
 function watchedStockOptions(

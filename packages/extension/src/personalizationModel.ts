@@ -24,11 +24,15 @@ export const DEFAULT_PERSONALIZATION: PersonalizationConfig = {
   stockPortfolioTemplate: '${icon}${name} ${currency} ${totalProfit} | 今日 ${todayProfit}${warning}',
   fundPortfolioTemplate: '${icon}${name} ${currency} ${totalProfit} | 今日 ${todayProfit}${warning}',
   changeIconStyle: 'arrow',
-  statusBarClickAction: 'details',
+  statusBarClickAction: 'history',
   useCustomStatusBarColors: false,
   riseColor: '#e05252',
   fallColor: '#3fa66b',
 };
+
+export function nextStatusBarClickAction(current: StatusBarClickAction): StatusBarClickAction {
+  return current === 'history' ? 'switch' : 'history';
+}
 
 const PLACEHOLDERS = new Set([
   'icon', 'name', 'code', 'price', 'nav', 'percent', 'change', 'earnings', 'time',
@@ -49,7 +53,7 @@ export function normalizePersonalization(value: Partial<PersonalizationConfig>):
     changeIconStyle: isChangeIconStyle(value.changeIconStyle) ? value.changeIconStyle : 'arrow',
     statusBarClickAction: value.statusBarClickAction === 'history' || value.statusBarClickAction === 'switch'
       ? value.statusBarClickAction
-      : 'details',
+      : 'history',
     useCustomStatusBarColors: value.useCustomStatusBarColors === true,
     riseColor: validColor(value.riseColor) ?? DEFAULT_PERSONALIZATION.riseColor,
     fallColor: validColor(value.fallColor) ?? DEFAULT_PERSONALIZATION.fallColor,

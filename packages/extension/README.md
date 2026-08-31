@@ -107,7 +107,7 @@ TickerDock 是一款面向中文用户的 VS Code 行情侧边栏扩展。无需
 | `tickerdock.newsSources` | 启用的快讯来源 | `jin10`、`xuangubao` |
 | `tickerdock.remindersEnabled` | 启用股票提醒 | `true` |
 | `tickerdock.showMarketStatusBar` | 显示自选行情状态栏 | `true` |
-| `tickerdock.statusBarClickAction` | 状态栏点击时查看详情、走势或切换股票 | `details` |
+| `tickerdock.statusBarClickAction` | 状态栏点击时查看走势或切换股票 | `history` |
 | `tickerdock.showStockPortfolioStatusBar` | 显示股票收益状态栏 | `true` |
 | `tickerdock.showFundPortfolioStatusBar` | 显示基金收益状态栏 | `true` |
 

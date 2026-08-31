@@ -2,7 +2,7 @@
   "name": "tickerdock",
   "displayName": "TickerDock",
   "description": "在 VS Code 侧边栏快速查看股票、基金、期货、外汇和 Binance 行情并管理持仓",
-  "version": "0.1.10",
+  "version": "0.1.11",
   "publisher": "tickerdock",
   "private": false,
   "license": "MIT",
@@ -287,6 +287,11 @@
         "command": "tickerdock.openPersonalization",
         "title": "打开个性化设置",
         "icon": "$(settings-gear)"
+      },
+      {
+        "command": "tickerdock.cycleStatusBarClickAction",
+        "title": "切换状态栏点击行为（走势/切换股票）",
+        "icon": "$(sync)"
       },
       {
         "command": "tickerdock.configureAiHistoryRange",
@@ -575,6 +580,11 @@
           "command": "tickerdock.manageSectors",
           "when": "view == tickerdock.sector",
           "group": "navigation"
+        },
+        {
+          "command": "tickerdock.cycleStatusBarClickAction",
+          "when": "view == tickerdock.settings",
+          "group": "navigation"
         }
       ],
       "view/item/context": [
@@ -845,16 +855,14 @@
         "tickerdock.statusBarClickAction": {
           "type": "string",
           "enum": [
-            "details",
             "history",
             "switch"
           ],
           "enumDescriptions": [
-            "打开当前股票详情",
             "打开当前股票走势图",
             "打开状态栏股票选择器"
           ],
-          "default": "details",
+          "default": "history",
           "description": "点击行情状态栏股票时执行的操作"
         },
         "tickerdock.stockPortfolioTemplate": {

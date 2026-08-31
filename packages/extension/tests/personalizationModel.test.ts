@@ -4,6 +4,7 @@ import {
   changeTextIcon,
   DEFAULT_PERSONALIZATION,
   normalizeLegacyColor,
+  nextStatusBarClickAction,
   quoteIconFile,
   normalizePersonalization,
   renderTemplate,
@@ -29,7 +30,7 @@ describe('personalization model', () => {
     expect(normalizePersonalization({ stockLabelTemplate: 'bad\nvalue' }).stockLabelTemplate)
       .toBe(DEFAULT_PERSONALIZATION.stockLabelTemplate);
     expect(normalizePersonalization({ statusBarClickAction: 'switch' }).statusBarClickAction).toBe('switch');
-    expect(normalizePersonalization({ statusBarClickAction: 'invalid' as never }).statusBarClickAction).toBe('details');
+    expect(normalizePersonalization({ statusBarClickAction: 'invalid' as never }).statusBarClickAction).toBe('history');
   });
 
   it('selects change icons without allowing arbitrary icon identifiers', () => {
@@ -45,6 +46,12 @@ describe('personalization model', () => {
     expect(quoteIconFile(-0.03, 'arrow1')).toBe('down2.svg');
     expect(quoteIconFile(0.01, 'food2')).toBe('kabob.svg');
     expect(normalizeLegacyColor('white', '#000000')).toBe('#ffffff');
+  });
+
+  it('cycles status bar click behavior through history and switch', () => {
+    expect(nextStatusBarClickAction('history')).toBe('switch');
+    expect(nextStatusBarClickAction('switch')).toBe('history');
+    expect(nextStatusBarClickAction('details')).toBe('history');
   });
 });
 
