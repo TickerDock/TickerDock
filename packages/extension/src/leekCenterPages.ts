@@ -20,7 +20,7 @@ export interface LeekCenterPage {
 }
 
 export const LEEK_CENTER_PAGES: readonly LeekCenterPage[] = [
-  { id: 'bull-bear', title: '选股通盯盘', description: '', group: 'Market', url: 'https://xuangutong.com.cn/dingpan' },
+  { id: 'market-heatmap', title: '大盘云图', description: '全市场板块个股热力图', group: 'Market', url: 'https://dapanyuntu.com/' },
   { id: 'wind-vane', title: '股票风向标', description: '题材、行业与市场情绪概览', group: 'Market', url: 'https://quote.eastmoney.com/zhuti/#ggfxb' },
   { id: 'northbound-flow', title: '沪深港通资金流', description: '沪股通、深股通和港股通资金流向', group: 'Market', url: 'https://emrnweb.eastmoney.com/hsgt/home' },
   { id: 'main-capital-flow', title: '主力资金流', description: '全市场主力资金流入流出', group: 'Market', url: 'https://emdatah5.eastmoney.com/dc/zjlx/index' },

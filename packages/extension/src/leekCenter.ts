@@ -92,6 +92,6 @@ function renderHtml(current: WebviewPanel, requestedPage: string | undefined, pr
     ? { ...page, url: authenticateProxyUrl(`${proxy.origin}/zhuti/#ggfxb`, proxy) }
     : page);
   return renderWebviewUi(current.webview, activeOptions?.extensionUri ?? Uri.file(''), {
-    page: 'leekCenter', pages, initialPageId: requestedPage ?? 'bull-bear', watchlist: activeOptions?.watchlist ?? { stocks: [], funds: [], updatedAt: Date.now() },
+    page: 'leekCenter', pages, initialPageId: requestedPage ?? 'market-heatmap', watchlist: activeOptions?.watchlist ?? { stocks: [], funds: [], updatedAt: Date.now() },
   }, { tokenModuleUri });
 }
