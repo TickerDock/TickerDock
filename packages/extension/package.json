@@ -2,7 +2,7 @@
   "name": "tickerdock",
   "displayName": "TickerDock",
   "description": "在 VS Code 侧边栏快速查看股票、基金、期货、外汇和 Binance 行情并管理持仓",
-  "version": "0.1.12",
+  "version": "0.1.13",
   "publisher": "tickerdock",
   "private": false,
   "license": "MIT",
@@ -419,6 +419,11 @@
         "icon": "$(arrow-down)"
       },
       {
+        "command": "tickerdock.moveStockToGroup",
+        "title": "移动到分组",
+        "icon": "$(folder)"
+      },
+      {
         "command": "tickerdock.setStockPosition",
         "title": "设置股票持仓",
         "icon": {
@@ -662,6 +667,11 @@
           "command": "tickerdock.stockDown",
           "when": "view == tickerdock.stock && (viewItem == stockQuote || viewItem == stockPositionQuote)",
           "group": "inline"
+        },
+        {
+          "command": "tickerdock.moveStockToGroup",
+          "when": "view == tickerdock.stock && (viewItem == stockQuote || viewItem == stockPositionQuote)",
+          "group": "2_modify"
         },
         {
           "command": "tickerdock.addFund",

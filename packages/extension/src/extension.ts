@@ -30,6 +30,7 @@ import { ReminderService } from './reminderService';
 import { showFundHistory, showSectorHistory, showStockHistory, showStockKline } from './historyView';
 import { CryptoProvider, CryptoTreeItem, ForexProvider } from './marketProviders';
 import { moveCode } from './orderUtils';
+import { moveStockToGroup } from './stockWatchGroupModel';
 import { showFundDetails, showFundFlows, showFundHoldings, showFundRanking } from './fundInsightsView';
 import { showLeekCenter, updateLeekCenterWatchlist } from './leekCenter';
 import { SecretRepository } from './secretRepository';
@@ -958,6 +959,19 @@ function registerCommands(
     }),
     commands.registerCommand('tickerdock.stockDown', async (item: StockQuoteTreeItem) => {
       await moveStock(config, item, 'down');
+    }),
+    commands.registerCommand('tickerdock.moveStockToGroup', async (item: StockQuoteTreeItem) => {
+      const groups = config.getStockGroups(DEFAULT_STOCKS);
+      const targets = groups
+        .map((group, index) => ({ label: group.name, description: `${group.codes.length}`, index }))
+        .filter(({ index }) => index !== item.groupIndex);
+      if (targets.length === 0) {
+        window.showInformationMessage('No other stock group to move to.');
+        return;
+      }
+      const picked = await window.showQuickPick(targets, { placeHolder: `Move ${item.name} to group` });
+      if (!picked) return;
+      await config.setStockGroups(moveStockToGroup(groups, item.code, item.groupIndex, picked.index));
     }),
     commands.registerCommand('tickerdock.setStockPosition', async (item: StockQuoteTreeItem) => {
       const current = config.getStockPositions().get(item.code);
