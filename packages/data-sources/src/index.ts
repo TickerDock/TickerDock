@@ -526,6 +526,7 @@ export class IwenCaiStockInsightsGateway implements StockIwenCaiGateway {
     const stockCode = /^(?:sh|sz|bj)(\d{6})$/i.exec(code)?.[1];
     const stockName = name.trim();
     if (!stockCode || !stockName) throw new Error(`iWencai supports named A-share stocks only: ${code}`);
+    if (!isAStockCode(code)) throw new Error(`iWencai supports A-share stocks only: ${code}`);
     if (!isHexinToken(hexinToken)) throw new Error('Invalid iWencai browser token.');
     const hotResult = await settled(this.loadData(`${stockName}市场热度；撑压位`, hexinToken));
     const [diagnosisResult, conceptResult, reportsResult] = await Promise.allSettled([
@@ -537,10 +538,10 @@ export class IwenCaiStockInsightsGateway implements StockIwenCaiGateway {
       throw firstRejectedReason([hotResult, diagnosisResult, conceptResult, reportsResult]);
     }
     return {
-      ...(diagnosisResult.status === 'fulfilled' ? { diagnosis: parseIwenCaiDiagnosis(diagnosisResult.value) } : {}),
+      ...(diagnosisResult.status === 'fulfilled' ? { diagnosis: parseIwenCaiDiagnosis(diagnosisResult.value, stockCode) } : {}),
       concepts: conceptResult.status === 'fulfilled' ? parseIwenCaiConcepts(conceptResult.value) : [],
-      ...(hotResult.status === 'fulfilled' ? parseIwenCaiHotData(hotResult.value) : {}),
-      institutionReports: reportsResult.status === 'fulfilled' ? parseIwenCaiReports(reportsResult.value) : [],
+      ...(hotResult.status === 'fulfilled' ? parseIwenCaiHotData(hotResult.value, stockCode) : {}),
+      institutionReports: reportsResult.status === 'fulfilled' ? parseIwenCaiReports(reportsResult.value, stockCode) : [],
     };
   }
 
@@ -573,21 +574,25 @@ export class IwenCaiStockInsightsGateway implements StockIwenCaiGateway {
   }
 }
 
-export function parseIwenCaiHotData(value: unknown): Partial<StockIwenCaiInsights> {
+export function parseIwenCaiHotData(value: unknown, stockCode?: string): Partial<StockIwenCaiInsights> {
   const table = iwenCaiTable(value);
+  const row = matchingIwenCaiRow(table, stockCode);
+  if (row < 0) return {};
   return {
-    heat: tableValue(table, 0, '个股热度'),
-    pressure: tableValue(table, 0, '止盈止损(压力位)'),
-    support: tableValue(table, 0, '止盈止损(支撑位)'),
-    takeProfit: tableValue(table, 0, '止盈止损(止盈位)'),
-    stopLoss: tableValue(table, 0, '止盈止损(止损位)'),
+    heat: tableValue(table, row, '个股热度'),
+    pressure: tableValue(table, row, '止盈止损(压力位)'),
+    support: tableValue(table, row, '止盈止损(支撑位)'),
+    takeProfit: tableValue(table, row, '止盈止损(止盈位)'),
+    stopLoss: tableValue(table, row, '止盈止损(止损位)'),
   };
 }
 
-export function parseIwenCaiDiagnosis(value: unknown) {
+export function parseIwenCaiDiagnosis(value: unknown, stockCode?: string) {
   const result = record(record(record(value)?.data)?.data)?.result;
   const diagnosis = record(result);
   if (!diagnosis) return undefined;
+  const diagnosisCode = string(diagnosis._code).trim();
+  if (stockCode && diagnosisCode && diagnosisCode !== stockCode) return undefined;
   const title = normalizedText(diagnosis._title);
   const short = normalizedText(diagnosis._short);
   const mid = normalizedText(diagnosis._mid);
@@ -610,10 +615,11 @@ export function parseIwenCaiConcepts(value: unknown) {
   });
 }
 
-export function parseIwenCaiReports(value: unknown): StockInstitutionReport[] {
+export function parseIwenCaiReports(value: unknown, stockCode?: string): StockInstitutionReport[] {
   const table = iwenCaiTable(value);
   if (!table) return [];
-  return table.rows.slice(0, 20).map((_, index) => ({
+  const rowIndexes = matchingIwenCaiRowIndexes(table, stockCode);
+  return rowIndexes.slice(0, 20).map((index) => ({
     reportDate: tableValue(table, index, '最新报告日期') ?? '--',
     rating: tableValue(table, index, '最新研究机构原始评级') ?? '--',
     previousRating: tableValue(table, index, '上次研究机构原始评级') ?? '--',
@@ -1427,6 +1433,48 @@ function tableValue(table: IwenCaiTable | undefined, rowIndex: number, key: stri
   if (columnIndex < 0) return undefined;
   const value = normalizedText(parse(string(table.rows[rowIndex]?.[columnIndex])).textContent);
   return value && value !== '--' ? value : undefined;
+}
+
+/**
+ * iWenCai answers natural-language queries across the whole A-share market. When the
+ * queried wording does not identify a single stock (for example an ETF name), the
+ * result table contains unrelated stocks. Only rows whose stock code matches the
+ * requested code belong to this stock.
+ */
+function iwenCaiRowCodeColumn(table: IwenCaiTable): number {
+  return table.columns.findIndex((column) => column === '_stk-code_' || column === '股票代码' || column === '代码');
+}
+
+function iwenCaiRowMatchesCode(table: IwenCaiTable, rowIndex: number, stockCode: string): boolean {
+  const columnIndex = iwenCaiRowCodeColumn(table);
+  if (columnIndex < 0) return false;
+  return string(table.rows[rowIndex]?.[columnIndex]).trim().split('.')[0] === stockCode;
+}
+
+function matchingIwenCaiRowIndexes(table: IwenCaiTable, stockCode?: string): number[] {
+  if (!stockCode) return table.rows.map((_, index) => index);
+  if (iwenCaiRowCodeColumn(table) < 0) return table.rows.map((_, index) => index);
+  return table.rows.flatMap((_, index) => iwenCaiRowMatchesCode(table, index, stockCode) ? [index] : []);
+}
+
+function matchingIwenCaiRow(table: IwenCaiTable | undefined, stockCode?: string): number {
+  if (!table) return -1;
+  return matchingIwenCaiRowIndexes(table, stockCode)[0] ?? -1;
+}
+
+/**
+ * iWenCai's stock-level endpoints (block-detail with codeType=stock, natural-language
+ * queries) only understand A-share equities. ETFs, LOFs, bonds and indices share the
+ * same `sh`/`sz` + six-digit code shape but resolve to unrelated stocks there.
+ */
+export function isAStockCode(code: string): boolean {
+  const matched = /^(sh|sz|bj)(\d{6})$/i.exec(code.trim());
+  if (!matched) return false;
+  const market = matched[1]!.toLowerCase();
+  const digits = matched[2]!;
+  if (market === 'sh') return /^(?:60[0-5]\d{3}|688\d{3}|689\d{3})$/.test(digits);
+  if (market === 'sz') return /^(?:00[0-3]\d{3}|30[01]\d{3})$/.test(digits);
+  return /^(?:43\d{4}|83\d{4}|87\d{4}|88\d{4}|92\d{4})$/.test(digits);
 }
 
 function isHexinToken(value: string): boolean {

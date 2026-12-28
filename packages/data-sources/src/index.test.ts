@@ -6,6 +6,7 @@ import {
   FundApiGateway,
   Jin10FlashNewsGateway,
   IwenCaiStockInsightsGateway,
+  isAStockCode,
   JiuyangongsheResearchGateway,
   CompositeFlashNewsGateway,
   parseHotMarketThemes,
@@ -302,6 +303,52 @@ describe('IwenCaiStockInsightsGateway', () => {
     expect(urls.every((url) => new URL(url).hostname === 'www.iwencai.com')).toBe(true);
     expect(headers.every((header) => (header as Record<string, string>)['hexin-v'] === 'a'.repeat(32))).toBe(true);
     await expect(gateway.getInsights('HK00700', 'Tencent', 'a'.repeat(32))).rejects.toThrow('A-share');
+  });
+
+  it('only enables iWenCai for A-share equity codes, not ETFs, bonds or indices', async () => {
+    expect(isAStockCode('SH600519')).toBe(true);
+    expect(isAStockCode('SZ000001')).toBe(true);
+    expect(isAStockCode('SH688981')).toBe(true);
+    expect(isAStockCode('SZ300750')).toBe(true);
+    expect(isAStockCode('BJ830799')).toBe(true);
+    expect(isAStockCode('SH515880')).toBe(false); // ETF
+    expect(isAStockCode('SZ161127')).toBe(false); // LOF
+    expect(isAStockCode('SH110079')).toBe(false); // convertible bond
+    expect(isAStockCode('SH000001')).toBe(false); // index
+    expect(isAStockCode('SZ399330')).toBe(false); // index
+    expect(isAStockCode('HK00700')).toBe(false);
+    expect(isAStockCode('USIXIC')).toBe(false);
+    const gateway = new IwenCaiStockInsightsGateway((async () => Response.json({})) as typeof fetch);
+    await expect(gateway.getInsights('SH515880', '通信ETF国泰', 'a'.repeat(32))).rejects.toThrow('A-share stocks only');
+  });
+
+  it('drops iWenCai rows that belong to another stock code', () => {
+    const table = (columns: string[], rows: unknown[][]) => ({ data: { result: { indexID: columns, result: rows } } });
+    const columns = ['_stk-code_', '_stk-name_', '个股热度', '止盈止损(压力位)', '止盈止损(支撑位)', '止盈止损(止盈位)', '止盈止损(止损位)'];
+    const rows = [
+      ['603998.SH', '方盛制药', '936.6', '12.150', '10.080', '11.950', '10.100'],
+      ['600519.SH', '贵州茅台', '888.8', '1700.00', '1600.00', '1750.00', '1550.00'],
+    ];
+    expect(parseIwenCaiHotData(table(columns, rows), '600519')).toEqual({
+      heat: '888.8', pressure: '1700.00', support: '1600.00', takeProfit: '1750.00', stopLoss: '1550.00',
+    });
+    expect(parseIwenCaiHotData(table(columns, rows), '515880')).toEqual({});
+
+    const reportColumns = ['_stk-code_', '最新报告日期', '最新研究机构原始评级', '上次研究机构原始评级', '评级调整方向', '研报目标价', '研究员姓名', '最新同花顺评级'];
+    const reportRows = [
+      ['603998.SH', '2026-12-01', '买入', '增持', '上调', '20', 'AAA', '买入'],
+      ['600519.SH', '2026-07-17', '增持', '增持', '维持', '1800', 'BBB', '增持'],
+    ];
+    expect(parseIwenCaiReports(table(reportColumns, reportRows), '600519')).toEqual([{
+      reportDate: '2026-07-17', rating: '增持', previousRating: '增持', direction: '维持', targetPrice: '1800', researcher: 'BBB', iwencaiRating: '增持',
+    }]);
+    expect(parseIwenCaiReports(table(reportColumns, reportRows), '515880')).toEqual([]);
+  });
+
+  it('drops a diagnosis block whose stock code does not match the requested stock', () => {
+    const payload = (code: string) => ({ data: { data: { result: { _code: code, _name: '某股', _title: '诊断标题', _short: '短', _mid: '中', _long: '长', _content: '内容' } } } });
+    expect(parseIwenCaiDiagnosis(payload('600519'), '600519')?.title).toBe('诊断标题');
+    expect(parseIwenCaiDiagnosis(payload('600787'), '515880')).toBeUndefined();
   });
 });
 

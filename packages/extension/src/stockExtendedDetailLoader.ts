@@ -1,4 +1,5 @@
 import { StockGateway, StockIwenCaiGateway, StockResearchGateway } from '@tickerdock/domain';
+import { isAStockCode } from '@tickerdock/data-sources';
 import { researchKeywordForStockCode } from './stockAnalysisModel';
 import { buildStockExtendedDetail } from './stockExtendedDetailModel';
 
@@ -19,7 +20,7 @@ export async function loadStockExtendedDetail(
   name: string,
   hexinToken?: string
 ) {
-  const supportsIwenCai = /^(?:sh|sz|bj)\d{6}$/i.test(code);
+  const supportsIwenCai = isAStockCode(code);
   const researchKeyword = researchKeywordForStockCode(code);
   const [quoteResult, klineResult, researchResult, iwencaiResult] = await Promise.allSettled([
     stockGateway.getQuotes([code]),
